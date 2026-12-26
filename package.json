@@ -16,7 +16,7 @@
   "description": "",
   "dependencies": {
     "@angular/common": "^19.2.15",
-    "@angular/compiler": "^19.2.15",
+    "@angular/compiler": "^22.3.4",
     "@angular/core": "^19.2.15",
     "@angular/forms": "^19.2.15",
     "@angular/platform-browser": "^19.2.15",
