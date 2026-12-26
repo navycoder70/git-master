@@ -1,0 +1,35 @@
+{
+  "title": "GitMaster – Interactive Git Playground",
+  "repository": "https://github.com/navycoder70/git-master",
+  "demo": "https://navycoder70.github.io/git-master/",
+  "screenshot": "https://raw.githubusercontent.com/navycoder70/git-master/main/docs/desktop.png",
+  "tags": [
+    "Angular",
+    "TypeScript",
+    "Tailwind CSS",
+    "isomorphic-git",
+    "xterm.js",
+    "D3.js",
+    "Vitest",
+    "Playwright",
+    "GitHub Actions"
+  ],
+  "tr": {
+    "description": "Git komutlarını yazıp dalların nasıl birleştiğini izleyebileceğiniz iki dilli eğitim alanı.",
+    "highlights": [
+      "40 etkileşimli ders ve 12 ekip senaryosu",
+      "Üç sürümlü çakışma editörü ve hareketli geçmiş"
+    ],
+    "architecture": "Tarayıcıda Git nesneleri, sanal uzak depo ve sonuç durumunu doğrulayan testler.",
+    "ai": "Yerel kurallar ve isteğe bağlı, sınırlı yanıt üreten LLM bağlantısı."
+  },
+  "en": {
+    "description": "A bilingual Git lab for typing commands and watching branches merge.",
+    "highlights": [
+      "40 lessons and 12 team challenges",
+      "Three-way editor and animated history"
+    ],
+    "architecture": "Browser Git objects, simulated remotes and state-based checks.",
+    "ai": "Local rules and optional constrained LLM recommendations."
+  }
+}
