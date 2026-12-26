@@ -1,0 +1,532 @@
+<header>
+  <div class="wrap flex items-center justify-between">
+    <b class="brand"><img src="./mark.svg" alt="" />GitMaster</b>
+    <nav>
+      @for (label of menu; track $index; let i = $index) {
+        <button
+          [class.active]="
+            active ===
+            ['home', 'lessons', 'scenarios', 'commands', 'progress'][i]
+          "
+          (click)="
+            open(['home', 'lessons', 'scenarios', 'commands', 'progress'][i])
+          "
+        >
+          <ico [name]="['terminal', 'book', 'lab', 'code', 'chart'][i]" />{{
+            label
+          }}
+        </button>
+      }
+    </nav>
+    <div class="flex items-center gap-2">
+      <button class="xp" (click)="open('progress')">
+        <ico name="bolt" />{{ progress.xp }} XP</button
+      ><button (click)="switchLang()">{{ lang ? "TR" : "EN" }}</button
+      ><button
+        [attr.aria-label]="t('Tema', 'Theme')"
+        (click)="dark.set(!dark()); apply()"
+      >
+        <ico name="moon" />
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="title flex justify-between items-center gap-3">
+    <div>
+      <div class="eyebrow">
+        <i></i>{{ t("TARAYICI İÇİ SİMÜLASYON", "IN-BROWSER SIMULATION") }}
+      </div>
+      <h1>{{ task?.title?.[lang] || t("Git Atölyesi", "Git Playground") }}</h1>
+    </div>
+    <div class="flex gap-2">
+      @if (task) {
+        <button class="btn" (click)="load(-1)">{{ menu[0] }}</button>
+      } @else {
+        <button class="btn" (click)="reset('empty')">
+          <ico name="plus" />{{ t("Boş depo", "Blank workspace") }}
+        </button>
+      }
+      <button
+        class="btn"
+        [title]="t('Başa dön', 'Restart')"
+        (click)="reset('reset')"
+      >
+        <ico name="reset" />
+      </button>
+      @if (!task) {
+        <button class="primary" (click)="reset('tour')">
+          <ico name="play" />{{ t("Adım adım öğren", "Guided tour") }}
+        </button>
+      }
+    </div>
+  </section>
+  @if (task) {
+    <article class="mission">
+      <div>
+        <b>{{
+          won ? t("✓ Görev tamamlandı", "✓ Task complete") : t("Hedef", "Goal")
+        }}</b>
+        · {{ task.goal[lang] }}
+        @if (won) {
+          <p>
+            {{ t("Depo hedefle eşleşiyor.", "Repository matches the goal.") }}
+            {{
+              attempt
+                ? t(
+                    "Hataları incelemek için terminal geçmişini kullan.",
+                    "Review the errors in your terminal."
+                  )
+                : t("Hatasız tamamladın.", "No errors recorded.")
+            }}
+          </p>
+        } @else {
+          @for (x of task.steps.slice(0, hint); track $index) {
+            <button class="chip" (click)="fill(x)">{{ x }}</button>
+          }
+        }
+      </div>
+      @if (won) {
+        <button class="primary" (click)="load(progress.next(idx + 1))">
+          {{ t("Sonraki görev", "Next task") }} →
+        </button>
+      } @else {
+        <button
+          class="btn"
+          [disabled]="hint >= task.steps.length"
+          (click)="hint = hint + 1"
+        >
+          {{ t("İpucu", "Hint") }} {{ hint }}/{{ task.steps.length }}
+        </button>
+      }
+    </article>
+  }
+  @if (guided >= 0) {
+    <article class="mission tour">
+      <b>{{
+        activeStep
+          ? guided + 1 + "/13 · " + activeStep[lang + 1]
+          : t(
+              "✓ İki çalışma da uzak depoda!",
+              "✓ Both changes are on the remote!"
+            )
+      }}</b>
+      @if (activeStep) {
+        <button class="primary" [disabled]="busy" (click)="run(suggestion)">
+          <ico name="play" />{{ suggestion }}
+        </button>
+      }
+      <button (click)="guided = -1; persist()">
+        {{ t("Turu kapat", "Exit tour") }} ×
+      </button>
+    </article>
+  }
+  <div class="pipeline card">
+    @for (z of zones; track $index; let i = $index) {
+      <button [class.lit]="move === i" (click)="detail = '' + i; open('zones')">
+        <span class="badge"
+          ><ico [name]="['folder', 'layers', 'repo', 'cloud'][i]" /></span
+        ><span
+          ><strong>{{ z }}</strong
+          ><small
+            >{{ counts[i] }}
+            {{
+              [
+                t("dosya", "files"),
+                t("hazır", "staged"),
+                "commit",
+                t("dal", "branches"),
+              ][i]
+            }}</small
+          ></span
+        >
+        @if (move === i) {
+          @for (n of [flow]; track n) {
+            <em>{{ fileMoved }}</em>
+          }
+        }
+      </button>
+      @if (i < 3) {
+        <div class="route">
+          <code>{{ ["add", "commit", "push"][i] }}</code
+          ><span>→</span>
+        </div>
+      }
+    }
+  </div>
+  <div class="panels" [style.--width]="width + '%'">
+    <section class="terminal card" (click)="tab === 0 && line.focus()">
+      <div class="bar flex justify-between">
+        <div class="flex">
+          <button [class.selected]="!tab" (click)="tab = 0">
+            <ico name="terminal" />Terminal</button
+          ><button [class.selected]="tab" (click)="tab = 1">
+            <ico name="folder" />{{ zones[0] }}
+          </button>
+        </div>
+        <code class="branch"
+          ><ico name="graph" />{{
+            s.initialized ? s.branch || "detached" : "—"
+          }}</code
+        >
+      </div>
+      <div [hidden]="tab === 1"><gm-console /></div>
+      @if (tab === 1) {
+        <div class="console">
+          @for (k of keys(s.work); track k) {
+            <button class="file" (click)="edit(k)">
+              {{ k }}
+              <small
+                >{{
+                  s.work[k] !== s.index[k]
+                    ? "M"
+                    : e.files[k] !== s.index[k]
+                      ? "+"
+                      : "✓"
+                }}
+                ✎</small
+              >
+            </button>
+          } @empty {
+            echo Hello &gt; app
+          }
+        </div>
+      }
+      <div class="input">
+        <span>❯</span
+        ><input
+          #line
+          id="line"
+          autocomplete="off"
+          spellcheck="false"
+          autocapitalize="off"
+          aria-label="Git"
+          [placeholder]="t('Komut yaz…', 'Enter a command…')"
+          [(ngModel)]="cmd"
+          (keydown)="key($event)"
+          (focus)="tab = 0"
+          [readOnly]="busy"
+        /><button
+          (click)="run(cmd)"
+          [disabled]="busy || !cmd.trim()"
+          [title]="t('Çalıştır', 'Run')"
+        >
+          ↵
+        </button>
+      </div>
+      <footer>
+        <span>↑ ↓ {{ t("Geçmiş", "History") }}</span
+        ><span>Tab {{ t("Tamamla", "Complete") }}</span
+        ><button (click)="open('commands')">Ctrl K</button>
+      </footer>
+    </section>
+    <label class="slider"
+      ><input
+        type="range"
+        min="34"
+        max="63"
+        [(ngModel)]="width"
+        [attr.aria-label]="t('Panel boyutu', 'Panel size')"
+    /></label>
+    <section class="card map">
+      <div class="bar">
+        <b><ico name="graph" />{{ t("Commit grafiği", "Commit graph") }}</b
+        ><span class="live"><i></i>{{ t("Canlı", "Live") }}</span>
+      </div>
+      @if (e.id) {
+        <gm-graph
+          [engine]="e"
+          [revision]="revision()"
+          (inspect)="inspect($event)"
+        />
+      } @else {
+        <div class="empty">
+          {{
+            t(
+              "İlk commit burada görünecek.",
+              "Your first commit will appear here."
+            )
+          }}
+        </div>
+      }
+      <footer>
+        <button (click)="open('refs')">
+          HEAD → {{ s.branch || e.id.slice(0, 7) }} ·
+          {{ keys(s.tags).length }} tag · {{ s.stash.length }} stash
+        </button>
+        @for (pair of entries(s.tracking); track pair[0]) {
+          <button (click)="inspect(pair[1])">
+            {{ pair[0] }} {{ pair[1].slice(0, 7) }}
+          </button>
+        }
+      </footer>
+    </section>
+  </div>
+  <section class="card mentor" aria-live="polite">
+    <div class="badge"><ico name="spark" /></div>
+    <div class="grow">
+      <strong>Git Mentor</strong>
+      <small>{{ cloud ? "LLM" : t("Kural tabanlı", "Rule-based") }}</small>
+      <p>
+        {{ error ? msg : activeStep ? activeStep[lang + 1] : instruction }}
+        {{ info }}
+      </p>
+      @if (proxy) {
+        <button (click)="ask()">LLM ↗</button>
+      }
+      @if (s.conflicts.length) {
+        @for (k of s.conflicts; track k) {
+          <button class="chip" (click)="edit(k)">{{ k }} ✎</button>
+        }
+      }
+    </div>
+    <div class="action">
+      <button (click)="fill(suggestion)">
+        <code>{{ suggestion }}</code>
+      </button>
+      <button class="primary" [disabled]="busy" (click)="run(suggestion)">
+        <ico name="play" />{{ t("Çalıştır", "Run") }}
+      </button>
+    </div>
+  </section>
+  <div class="foot">
+    <span>{{
+      t(
+        "Yerel kayıt · Gerçek GitHub hesabına erişilmez",
+        "Local storage · No access to your GitHub account"
+      )
+    }}</span
+    ><button
+      (click)="
+        load(
+          progress.next(
+            error === 'diverged' ? 47 : s.conflicts.length ? 42 : !e.id ? 0 : 8
+          )
+        )
+      "
+    >
+      {{ t("Bana alıştırma öner", "Practice my next skill") }} →
+    </button>
+  </div>
+</main>
+<dialog (cancel)="modal = ''" (click)="$event.target === dlg && close()" #dlg>
+  <div class="inside">
+    <button
+      class="close"
+      (click)="close()"
+      [attr.aria-label]="t('Kapat', 'Close')"
+    >
+      ×
+    </button>
+    @switch (modal) {
+      @case ("editor") {
+        <h2>{{ selected }}</h2>
+        @if (conflict) {
+          <h3>{{ t("Çakışmayı çöz", "Resolve conflict") }}</h3>
+          <div class="merge">
+            @for (text of [s.base[selected], current, incoming]; track $index) {
+              <div>
+                <b>{{
+                  [
+                    t("Ortak sürüm", "Base"),
+                    t("Senin sürümün", "Current"),
+                    t("Gelen sürüm", "Incoming"),
+                  ][$index]
+                }}</b>
+                <pre>{{ text }}</pre>
+                @if ($index) {
+                  <button class="btn" (click)="draft = text">
+                    {{ t("Kabul et", "Accept") }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <button class="chip" (click)="draft = current + '\n' + incoming">
+            {{ t("İkisini de al", "Accept both") }}
+          </button>
+        }
+        <p>{{ t("Sonuç", "Result") }}</p>
+        <textarea maxlength="30000" [(ngModel)]="draft"></textarea>
+        <button
+          class="primary"
+          [disabled]="conflict && draft.includes('<<<<<<<')"
+          (click)="save()"
+        >
+          {{
+            conflict
+              ? t("Kaydet ve hazırla", "Save and stage")
+              : t("Kaydet", "Save")
+          }}
+        </button>
+      }
+      @case ("inspect") {
+        <h2>{{ focus.message }}</h2>
+        <pre
+          >{{ focus.author }} · {{ date(focus.time) }}
+commit {{ focus.id }}
+tree {{ focus.tree }}</pre>
+        @for (p of focus.parents; track p) {
+          <button class="chip" (click)="focused = p">
+            ← {{ p.slice(0, 7) }} {{ s.commits[p].message }}
+          </button>
+        }
+        <h3>{{ t("Değişiklikler", "Changes") }}</h3>
+        <pre>{{ patch }}</pre>
+        @for (b of entries(focus.blobs); track b[0]) {
+          <pre>blob {{ b[0] }} · {{ b[1] }}</pre>
+        }
+      }
+      @case ("refs") {
+        <h2>HEAD → {{ s.branch || e.id }}</h2>
+        @for (
+          group of [s.branches, s.tags, s.tracking, s.upstream];
+          track $index
+        ) {
+          <h3>
+            {{ [t("Dallar", "Branches"), "Tags", "Origin", zones[3]][$index] }}
+          </h3>
+          @for (pair of entries(group); track pair[0]) {
+            <button class="chip" (click)="inspect(pair[1])">
+              {{ pair[0] }} → {{ pair[1].slice(0, 7) }}
+            </button>
+          } @empty {
+            —
+          }
+        }
+        @for (x of s.stash; track $index) {
+          <p>stash {{ $index }} · {{ keys(x.work).join(", ") }}</p>
+        }
+      }
+      @case ("zones") {
+        <h2>{{ zones[+detail] }}</h2>
+        <p>
+          {{
+            [
+              t("Dosyalarını burada düzenle.", "Edit your files here."),
+              t(
+                "Sonraki kayda girecek farklar.",
+                "Changes selected for the next snapshot."
+              ),
+              t(
+                "Commit ağacı, dosya içeriklerine (blob) bağlanır. Dal, kaydın kimliğini gösterir.",
+                "A commit links to a tree and its file contents (blobs). Branches point at commit IDs."
+              ),
+              t(
+                "Ekip arkadaşlarınla paylaştığın sanal sunucu.",
+                "Simulated server shared with teammates."
+              ),
+            ][+detail]
+          }}
+        </p>
+        @if (detail === "0") {
+          @for (k of keys(s.work); track k) {
+            <button class="chip" (click)="edit(k)">{{ k }} ✎</button>
+          }
+          <button class="btn" (click)="fill('echo Hello > app')">
+            + {{ t("Dosya", "File") }}
+          </button>
+        }
+        @if (detail === "1") {
+          <pre>{{ stagedDiff || "∅" }}</pre>
+        }
+        @if (detail === "2" || detail === "3") {
+          @for (
+            id of detail === "2" ? localIds : values(s.upstream);
+            track id
+          ) {
+            <button class="chip" (click)="inspect(id)">
+              {{ id.slice(0, 7) }} {{ s.commits[id].message }}
+            </button>
+          } @empty {
+            ∅
+          }
+        }
+      }
+      @case ("progress") {
+        <h2>{{ menu[4] }} · {{ progress.xp }} XP</h2>
+        <h3>{{ t("Seviye", "Level") }} {{ 1 + floor(progress.xp / 200) }}</h3>
+        <p>
+          {{ lessonCount }} / 40 {{ menu[1] }} ·
+          {{ progress.ids.length - lessonCount }} / 12 {{ menu[2] }}
+        </p>
+        <progress [value]="progress.ids.length" max="52"></progress>
+        @for (level of levels; track $index) {
+          <p>
+            {{ badge($index) ? "🏅" : "○" }} {{ level }} ·
+            {{ levelCount($index) }}/8
+          </p>
+        }
+        <button class="btn" (click)="export()">
+          {{ t("İndir", "Export") }} JSON
+        </button>
+        <p>
+          {{ t("İlerlemeyi dosyadan değiştir", "Replace progress from file") }}
+        </p>
+        <input type="file" accept=".json" (change)="importProgress($event)" />
+      }
+      @case ("commands") {
+        <h2>{{ menu[3] }}</h2>
+        <input
+          id="search"
+          [(ngModel)]="search"
+          [placeholder]="t('Komut ara…', 'Search…')"
+        />
+        @if (!search) {
+          @for (pair of comparisons; track pair[0]) {
+            <details>
+              <summary>{{ pair[0] }}</summary>
+              <p>{{ pair[1 + lang] }}</p>
+            </details>
+          }
+        }
+        @for (g of filtered; track g[0]) {
+          <details [open]="search.trim().toLowerCase() === g[0]">
+            <summary>
+              <code>{{ g[0] }}</code> · {{ g[2 + lang] }}
+            </summary>
+            <p>{{ g[0] }} {{ g[1] }} → {{ g[6] }}</p>
+            <p>{{ t("Dikkat", "Caution") }} · {{ g[4 + lang] }}</p>
+            <p>
+              {{ t("Risk", "Risk") }} ·
+              {{
+                danger(g[0] + " " + g[1]) ||
+                ["git reset", "echo"].includes(g[0])
+                  ? t("Yüksek", "High")
+                  : t("Düşük / yerel", "Low / local")
+              }}
+            </p>
+            <button class="chip" (click)="search = g[7]">
+              {{ g[7] }}</button><button
+              class="primary"
+              (click)="fill((g[0] + ' ' + g[1]).trim())"
+            >
+              {{ t("Terminalde dene", "Try in terminal") }}
+            </button>
+          </details>
+        } @empty {
+          ∅
+        }
+      }
+      @default {
+        @if (modal) {
+          <h2>{{ modal === "lessons" ? menu[1] : menu[2] }}</h2>
+          @for (x of tasks; track $index; let i = $index) {
+            @if (
+              (modal === "lessons" && i < 40) ||
+              (modal === "scenarios" && i >= 40)
+            ) {
+              @if (i % 8 === 0 && i < 40) {
+                <h3>{{ levels[i / 8] }}</h3>
+              }
+              <button class="row" (click)="load(i)">
+                <b>{{ progress.ids.includes(i) ? "✓" : (i % 40) + 1 }}</b>
+                {{ x.title[lang] }} <small>{{ i < 40 ? 20 : 50 }} XP →</small>
+              </button>
+            }
+          }
+        }
+      }
+    }
+  </div>
+</dialog>
